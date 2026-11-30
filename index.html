@@ -520,7 +520,7 @@
             </div>
 
             <div>
-              <label>Motivo de defecto 1 <span style="opacity:.8;font-weight:400">· Nº</span></label>
+              <label>Tipo de defecto 1 <span style="opacity:.8;font-weight:400">· Nº piezas</span></label>
               <div class="row">
                 <select id="motivo" style="flex:1 1 0;min-width:0;"></select>
                 <input id="cant1" type="number" min="0" step="1" inputmode="numeric" placeholder="Nº" style="flex:0 0 84px;width:84px;" />
@@ -528,10 +528,26 @@
             </div>
 
             <div>
-              <label>Motivo de defecto 2 <span style="opacity:.8;font-weight:400">· Nº</span></label>
+              <label>Tipo de defecto 2 <span style="opacity:.8;font-weight:400">· Nº piezas</span></label>
               <div class="row">
                 <select id="motivo2" style="flex:1 1 0;min-width:0;"></select>
                 <input id="cant2" type="number" min="0" step="1" inputmode="numeric" placeholder="Nº" style="flex:0 0 84px;width:84px;" />
+              </div>
+            </div>
+
+            <div>
+              <label>Tipo de defecto 3 <span style="opacity:.8;font-weight:400">· Nº piezas</span></label>
+              <div class="row">
+                <select id="motivo3" style="flex:1 1 0;min-width:0;"></select>
+                <input id="cant3" type="number" min="0" step="1" inputmode="numeric" placeholder="Nº" style="flex:0 0 84px;width:84px;" />
+              </div>
+            </div>
+
+            <div>
+              <label>Tipo de defecto 4 <span style="opacity:.8;font-weight:400">· Nº piezas</span></label>
+              <div class="row">
+                <select id="motivo4" style="flex:1 1 0;min-width:0;"></select>
+                <input id="cant4" type="number" min="0" step="1" inputmode="numeric" placeholder="Nº" style="flex:0 0 84px;width:84px;" />
               </div>
             </div>
 
@@ -1011,16 +1027,23 @@ $("btnGuardar").addEventListener("click", async ()=>{
     cant1: $("cant1").value.trim(),
     motivo2: $("motivo2").value,
     cant2: $("cant2").value.trim(),
+    motivo3: $("motivo3").value,
+    cant3: $("cant3").value.trim(),
+    motivo4: $("motivo4").value,
+    cant4: $("cant4").value.trim(),
     observaciones: $("observaciones").value.trim()
   };
 
-  if(!payload.fecha || !payload.nombre || !payload.turno || !payload.maquina || !payload.referencia || !payload.motivo){
-    showMsg("Faltan campos obligatorios (fecha, técnico, turno, máquina, referencia, motivo de defecto 1).", "err");
+  if(!payload.fecha || !payload.nombre || !payload.turno || !payload.maquina || !payload.referencia){
+    showMsg("Faltan campos obligatorios (fecha, técnico, turno, máquina y referencia).", "err");
     return;
   }
-  if(payload.cant2 && !payload.motivo2){
-    showMsg("Has puesto un número en el motivo 2 pero no has elegido motivo.", "err");
-    return;
+  for(let i = 1; i <= 4; i++){
+    const mot = i === 1 ? payload.motivo : payload["motivo" + i];
+    if(payload["cant" + i] && !mot){
+      showMsg(`Has puesto un número en el tipo de defecto ${i} pero no has elegido el defecto.`, "err");
+      return;
+    }
   }
   if(!hasSignature){
     showMsg("Falta la firma.", "err");
@@ -1044,6 +1067,8 @@ $("btnGuardar").addEventListener("click", async ()=>{
     $("cant1").value = "";
     $("motivo2").value = "";
     $("cant2").value = "";
+    $("motivo3").value = ""; $("cant3").value = "";
+    $("motivo4").value = ""; $("cant4").value = "";
     camPhotos = [];
     updateFotosInfo();
     $("observaciones").value = "";
@@ -1172,11 +1197,11 @@ async function descargarExcel(){
     const rows = await api("exportar", $("fDesde").value, $("fHasta").value, $("fMaquina").value);
     if(!rows.length) throw new Error("No hay registros con esos filtros.");
 
-    const header = ["Fecha","Turno","Técnico","Máquina","Referencia","Motivo defecto 1","Nº 1","Motivo defecto 2","Nº 2","Observaciones"];
-    const aoa = [header, ...rows.map(r => [r.fecha, r.turno, r.nombre, r.maquina, r.referencia, r.motivo, num_(r.cant1), r.motivo2, num_(r.cant2),
+    const header = ["Fecha","Turno","Técnico","Máquina","Referencia","Tipo defecto 1","Nº 1","Tipo defecto 2","Nº 2","Tipo defecto 3","Nº 3","Tipo defecto 4","Nº 4","Observaciones"];
+    const aoa = [header, ...rows.map(r => [r.fecha, r.turno, r.nombre, r.maquina, r.referencia, r.motivo, num_(r.cant1), r.motivo2, num_(r.cant2), r.motivo3, num_(r.cant3), r.motivo4, num_(r.cant4),
       r.observaciones])];
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws["!cols"] = [{wch:11},{wch:10},{wch:24},{wch:9},{wch:30},{wch:22},{wch:6},{wch:22},{wch:6},{wch:50}];
+    ws["!cols"] = [{wch:11},{wch:10},{wch:24},{wch:9},{wch:30},{wch:22},{wch:6},{wch:22},{wch:6},{wch:22},{wch:6},{wch:22},{wch:6},{wch:50}];
     // Estilo: cabecera verde oscuro, texto blanco en negrita, cuadrícula en todas las celdas
     const borde = { style:"thin", color:{ rgb:"000000" } };
     const bordes = { top:borde, bottom:borde, left:borde, right:borde };
@@ -1263,8 +1288,11 @@ async function openViewModal(fecha, turno){
               <div class="k">Técnico</div><div class="v">${escapeHtml(e.nombre)}</div>
               <div class="k">Máquina</div><div class="v">${escapeHtml(e.maquina)}</div>
               <div class="k">Referencia</div><div class="v">${escapeHtml(e.referencia)}</div>
-              <div class="k">Motivo 1</div><div class="v">${escapeHtml(e.motivo) || "—"}${e.cant1 !== "" && e.cant1 != null ? " · Nº " + escapeHtml(String(e.cant1)) : ""}</div>
-              ${e.motivo2 ? `<div class="k">Motivo 2</div><div class="v">${escapeHtml(e.motivo2)}${e.cant2 !== "" && e.cant2 != null ? " · Nº " + escapeHtml(String(e.cant2)) : ""}</div>` : ""}
+              ${[1,2,3,4].map(i => {
+                const m = i === 1 ? e.motivo : e["motivo" + i], c = e["cant" + i];
+                if(!m) return "";
+                return `<div class="k">Defecto ${i}</div><div class="v">${escapeHtml(m)}${c !== "" && c != null ? " · " + escapeHtml(String(c)) + " pzs" : ""}</div>`;
+              }).join("")}
               <div class="k">Creado</div><div class="v">${escapeHtml(e.createdAt)}</div>
               <div class="k">Fotos</div><div class="v">${fotos.length}</div>
             </div>
@@ -1344,12 +1372,14 @@ function paretoEntries(){
   return out;
 }
 
-/** Una fila por cada motivo informado (motivo 1 y motivo 2) */
+/** Una fila por cada motivo informado (los 4 tipos de defecto) */
 function motivosPareto(list){
   const out = [];
   list.forEach(e=>{
     if(e.motivo)  out.push({ ...e, motivo: e.motivo,  piezas: Number(e.cant1) || 0 });
     if(e.motivo2) out.push({ ...e, motivo: e.motivo2, piezas: Number(e.cant2) || 0 });
+    if(e.motivo3) out.push({ ...e, motivo: e.motivo3, piezas: Number(e.cant3) || 0 });
+    if(e.motivo4) out.push({ ...e, motivo: e.motivo4, piezas: Number(e.cant4) || 0 });
   });
   return out;
 }
@@ -1475,8 +1505,7 @@ function applyConfig(cfg){
   DATA = cfg;
   fillSelect($("nombre"), DATA.nombres, "Selecciona técnico...");
   fillSelect($("maquina"), DATA.maquinas, "Selecciona máquina...");
-  fillSelect($("motivo"), DATA.motivos, "Selecciona motivo...");
-  fillSelect($("motivo2"), DATA.motivos, "Motivo 2 (opcional)");
+  ["motivo","motivo2","motivo3","motivo4"].forEach((id, i) => fillSelect($(id), DATA.motivos, `Tipo de defecto ${i+1} (opcional)`));
   fillSelect($("fMaquina"), DATA.maquinas, "Todas las máquinas");
   fillSelect($("referencia"), [], "Primero elige máquina...");
 }
@@ -1491,11 +1520,11 @@ async function reloadConfig(){
   cfgLoading = true;
   try{
     const keep = {};
-    ["nombre","maquina","referencia","motivo","motivo2"].forEach(id => keep[id] = $(id).value);
+    ["nombre","maquina","referencia","motivo","motivo2","motivo3","motivo4"].forEach(id => keep[id] = $(id).value);
     const fMaq = $("fMaquina").value;
     const cfg = await api("getConfig");
     applyConfig(cfg);
-    ["nombre","maquina","motivo","motivo2"].forEach(id => { $(id).value = keep[id]; });
+    ["nombre","maquina","motivo","motivo2","motivo3","motivo4"].forEach(id => { $(id).value = keep[id]; });
     if($("maquina").value){
       const refs = DATA.referenciasPorMaquina[$("maquina").value] || [];
       fillSelect($("referencia"), refs, "Selecciona referencia...");
@@ -1514,6 +1543,8 @@ async function init(){
   fillSelect($("maquina"), [], "Cargando…");
   fillSelect($("motivo"), [], "Cargando…");
   fillSelect($("motivo2"), [], "Cargando…");
+  fillSelect($("motivo3"), [], "Cargando…");
+  fillSelect($("motivo4"), [], "Cargando…");
   fillSelect($("referencia"), [], "Primero elige máquina...");
   setToday();
   try{
